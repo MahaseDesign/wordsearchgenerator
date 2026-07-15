@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KS3 CS Word Search Generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --blue: #003399;
+    --blue-dark: #001f5c;
+    --blue-pale: #e8edfb;
+    --amber: #f2a900;
+    --ink: #1a1d29;
+    --paper: #ffffff;
+    --grey: #6b7280;
+    --grid-line: #c7d0e8;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    background: linear-gradient(180deg,#eef1fb 0%, #f7f8fc 260px);
+    color: var(--ink);
+    padding: 24px 16px 60px;
+  }
+  .app{ max-width: 900px; margin: 0 auto; }
+
+  .brand{
+    display:flex; align-items:center; gap:14px; margin-bottom: 18px;
+  }
+  .brand .logo{
+    width:44px;height:44px;border-radius:10px;
+    background: var(--blue);
+    display:flex;align-items:center;justify-content:center;
+    color:#fff; font-weight:800; font-size:18px; letter-spacing:-0.5px;
+    flex-shrink:0;
+  }
+  .brand h1{
+    font-size: 20px; margin:0; color: var(--blue-dark); letter-spacing:-0.2px;
+  }
+  .brand p{ margin:2px 0 0; font-size:13px; color:var(--grey); }
+
+  .panel{
+    background: var(--paper);
+    border: 1px solid #dfe4f4;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(20,30,80,0.04);
+    margin-bottom: 18px;
+  }
+  .controls-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap: 14px;
+  }
+  label{
+    display:block; font-size:11px; font-weight:700; text-transform:uppercase;
+    letter-spacing: 0.06em; color: var(--blue); margin-bottom:6px;
+  }
+  select{
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #d3d9ec;
+    font-size:14px; background:#fbfcff; color:var(--ink);
+  }
+  select:focus{ outline:2px solid var(--blue); outline-offset:1px; }
+
+  .lesson-title{
+    margin-top:14px; font-size:14px; color:var(--grey); min-height:18px;
+  }
+  .lesson-title strong{ color: var(--ink); }
+
+  .actions{
+    display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;
+  }
+  button{
+    font-family:inherit; font-size:14px; font-weight:700; border:none;
+    padding:11px 18px; border-radius:9px; cursor:pointer;
+    transition: transform .06s ease, background .15s ease;
+  }
+  button:active{ transform: scale(0.97); }
+  .btn-primary{ background: var(--blue); color:#fff; }
+  .btn-primary:hover{ background: var(--blue-dark); }
+  .btn-secondary{ background: var(--blue-pale); color: var(--blue-dark); }
+  .btn-secondary:hover{ background:#d9e1f7; }
+  .btn-amber{ background: var(--amber); color:#3a2600; }
+  .btn-amber:hover{ background:#e09d00; }
+
+  /* ---- Printable sheet ---- */
+  .sheet{
+    background:#fff; border:1px solid #dfe4f4; border-radius:14px;
+    padding:28px 30px 24px;
+  }
+  .sheet-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    border-bottom: 3px solid var(--blue); padding-bottom:12px; margin-bottom:14px;
+    flex-wrap:wrap; gap:10px;
+  }
+  .sheet-head h2{ margin:0 0 2px; font-size:19px; color: var(--blue-dark); }
+  .sheet-head .sub{ font-size:13px; color:var(--grey); }
+  .stamp{
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+    color:#fff; background:var(--amber); padding:5px 10px; border-radius:999px;
+    white-space:nowrap;
+  }
+  .meta-lines{
+    display:flex; flex-wrap:wrap; gap:22px; font-size:14px; margin-bottom:18px;
+  }
+  .meta-lines .field{ display:flex; align-items:center; gap:6px; }
+  .meta-lines .fill{
+    display:inline-block; min-width:150px; border-bottom:1.4px solid #9aa5c9;
+    height:18px;
+  }
+
+  .board{
+    display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start;
+    justify-content:center;
+  }
+  .grid{
+    display:grid;
+    gap: 2px;
+    background: var(--grid-line);
+    border: 2px solid var(--blue);
+    border-radius: 6px;
+    padding: 3px;
+  }
+  .cell{
+    display:flex; align-items:center; justify-content:center;
+    background:#fff; font-weight:700; font-family: 'Consolas','Courier New',monospace;
+    user-select:none;
+  }
+  .cell.answer{ background: #ffe9b3; color:#7a4b00; }
+
+  .wordbank{
+    min-width: 200px;
+  }
+  .wordbank h3{
+    margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.05em;
+    color: var(--blue-dark);
+  }
+  .wordbank ul{ list-style:none; margin:0; padding:0; columns: 2; column-gap: 20px; }
+  .wordbank li{
+    display:flex; align-items:center; gap:8px; font-size:15px; padding:5px 0;
+    break-inside: avoid;
+  }
+  .wordbank input[type=checkbox]{ width:15px; height:15px; accent-color: var(--blue); flex-shrink:0; }
+
+  .footnote{
+    margin-top:22px; padding-top:12px; border-top:1px dashed #c7d0e8;
+    font-size:12.5px; color:var(--grey); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
+  }
+
+  @media print{
+    body{ background:#fff; padding:0; }
+    .no-print{ display:none !important; }
+    .sheet{ border:none; border-radius:0; padding:6px 4px; }
+    .app{ max-width:100%; }
+  }
+
+  @media (max-width: 640px){
+    .board{ justify-content:flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="brand no-print">
+    <div class="logo">CS</div>
+    <div>
+      <h1>KS3 Computer Science — Word Search Generator</h1>
+      <p>Pick a Year and Lesson, then print a team word search from that lesson's key vocabulary.</p>
+    </div>
+  </div>
+
+  <div class="panel no-print">
+    <div class="controls-grid">
+      <div>
+        <label for="yearSelect">Year group</label>
+        <select id="yearSelect">
+          <option value="7">Year 7 — Building a Binary Quiz</option>
+          <option value="8">Year 8 — Coding a Binary Addition Quiz</option>
+          <option value="9">Year 9 — Coding a Random Hexadecimal Quiz</option>
+        </select>
+      </div>
+      <div>
+        <label for="lessonSelect">Lesson</label>
+        <select id="lessonSelect"></select>
+      </div>
+      <div>
+        <label for="countSelect">Number of words</label>
+        <select id="countSelect">
+          <option value="8">8 words</option>
+          <option value="10" selected>10 words</option>
+          <option value="12">12 words</option>
+        </select>
+      </div>
+      <div>
+        <label for="diffSelect">Difficulty</label>
+        <select id="diffSelect">
+          <option value="easy">Easy — across &amp; down only</option>
+          <option value="hard" selected>Hard — all 8 directions</option>
+        </select>
+      </div>
+    </div>
+    <div class="lesson-title" id="lessonTitleLine"></div>
+    <div class="actions">
+      <button class="btn-primary" id="generateBtn">🎲 Generate new puzzle</button>
+      <button class="btn-secondary" id="answerBtn">👁️ Show answers</button>
+      <button class="btn-amber" id="printBtn">🖨️ Print sheet</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sheetTitle">Year 7 — Lesson 1</h2>
+        <div class="sub" id="sheetSub">What is a computer?</div>
+      </div>
+      <div class="stamp">Team Challenge</div>
+    </div>
+    <div class="meta-lines">
+      <div class="field">Team name: <span class="fill"></span></div>
+      <div class="field">Members: <span class="fill" style="min-width:260px;"></span></div>
+      <div class="field">Time: <span class="fill" style="min-width:80px;"></span></div>
+    </div>
+
+    <div class="board">
+      <div class="grid" id="grid"></div>
+      <div class="wordbank">
+        <h3>Find these words</h3>
+        <ul id="wordList"></ul>
+      </div>
+    </div>
+
+    <div class="footnote">
+      <span>Work as a team — first to circle every word wins!</span>
+      <span id="footStamp"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CURRICULUM = {
+  7: {
+    title: "Year 7 — Building a Binary Quiz",
+    lessons: [
+      { n:1, title:"What is a computer?", words:["COMPUTER","BINARY","DENARY","ELECTRONIC","DEVICE","DATA","PROGRAM","LAPTOP","PROCESS","DIGITAL","SMARTPHONE","INSTRUCTIONS"] },
+      { n:2, title:"Counting in binary", words:["BINARY","DENARY","PLACEVALUE","COLUMN","CONVERT","DIGIT","NUMBER","SYSTEM","COUNT","VALUE","EXAMPLE","WORKED"] },
+      { n:3, title:"Binary conversions (8-bit)", words:["BINARY","PLACEVALUE","SUBTRACT","CONVERT","BYTE","COLUMN","DENARY","DIGIT","EXTEND","LARGER","WORKED","EIGHT"] },
+      { n:4, title:"Introduction to Scratch", words:["SEQUENCE","ALGORITHM","INSTRUCTIONS","SCRATCH","BLOCK","PROGRAM","STEPS","ORDER","PRECISE","TASK","MODEL","SNAP"] },
+      { n:5, title:"Selection", words:["CONDITION","TRUE","FALSE","SELECTION","STATEMENT","DECISION","PROGRAM","CHECK","BRANCH","ELSE","PARTNER","EXPLAIN"] },
+      { n:6, title:"Variables", words:["VARIABLE","VALUE","UPDATE","STORE","MEMORY","SCORE","CHANGE","NAMED","SET","DATA","GAME","INFORMATION"] },
+      { n:7, title:"Input and validation", words:["INPUT","VALIDATE","ANSWER","CHECK","BLANK","SENSIBLE","REJECT","DATA","PROVIDE","RANGE","TYPE","WAIT"] },
+      { n:8, title:"Designing the quiz", words:["PLAN","FLOWCHART","DECISION","SYMBOL","OVAL","DIAMOND","RECTANGLE","ARROW","DESIGN","ORDER","START","END"] },
+      { n:9, title:"Building the quiz", words:["SEQUENCE","SELECTION","VARIABLE","VALIDATION","BUILD","TEST","CODE","COMBINE","QUESTION","SCORE","PROJECT","FLOWCHART"] },
+      { n:10, title:"Enhancing the quiz", words:["FEEDBACK","USABILITY","ENHANCE","SOUND","VISUAL","IMPROVE","COSTUME","POLISH","RESPONSIVE","EFFECT","MESSAGE","CELEBRATE"] },
+      { n:11, title:"Testing and debugging", words:["BUG","TEST","FIX","DEBUG","ERROR","TYPO","INPUT","PROGRAM","MISTAKE","EXPECTED","SPOT","RESULT"] },
+      { n:12, title:"Assessment", words:["BINARY","SEQUENCE","SELECTION","VARIABLE","VALIDATION","ALGORITHM","EVALUATE","REVIEW","PROJECT","FEEDBACK","CHECKLIST","SUBMIT"] }
+    ]
+  },
+  8: {
+    title: "Year 8 — Coding a Binary Addition Quiz",
+    lessons: [
+      { n:1, title:"Binary Retrieval and Baseline", words:["PLACEVALUE","BINARY","DENARY","BYTE","COLUMN","CONVERT","DIGIT","TOTAL","WORKED","EXAMPLE","HEADING","ADD"] },
+      { n:2, title:"Securing Binary Conversion (8-bit)", words:["METHOD","PLACEVALUE","CONVERT","SUBTRACT","DENARY","BINARY","DIGIT","WORKED","REPEAT","FITS","COLUMN","START"] },
+      { n:3, title:"Binary Addition (4-bit)", words:["CARRY","BINARY","ADDITION","COLUMN","RULE","SUM","WITHOUT","WITH","DIGIT","BIT","PLUS","EQUALS"] },
+      { n:4, title:"Binary Addition (8-bit and Problem Solving)", words:["CARRY","COLUMN","OVERFLOW","ADDITION","BINARY","BYTE","MULTIPLE","SOLVE","ERROR","SPOT","PROBLEM","RULE"] },
+      { n:5, title:"Designing Binary Quiz Questions", words:["CLEAR","DIFFICULTY","EFFECTIVE","QUESTION","DESIGN","QUIZ","BANK","TYPES","EXAMPLE","GOOD","WRITE","CHOOSE"] },
+      { n:6, title:"Introduction to Python", words:["SYNTAX","PRINT","EXECUTE","PYTHON","CODE","KEYWORD","INDENT","STRING","SCRATCH","COMPARE","BASICS","RUN"] },
+      { n:7, title:"Variables and Input in Python", words:["VARIABLE","INPUT","STORE","PYTHON","STRING","ASSIGN","GETTING","USER","INTEGER","CREATE","TYPE","NAME"] },
+      { n:8, title:"Selection in Python", words:["CONDITION","SELECTION","FLOW","PYTHON","BOOLEAN","STATEMENT","ELSE","CONTROLS","DECISION","LOGIC","CHECK","BRANCH"] },
+      { n:9, title:"Designing the Python Quiz", words:["PLAN","PSEUDOCODE","FLOWCHART","DESIGN","CRITERIA","FEATURE","QUIZ","GOOD","STRUCTURE","OUTLINE","STEPS","CHECKLIST"] },
+      { n:10, title:"Building the Quiz", words:["INPUT","CHECK","SCORE","PYTHON","STRING","COMPARE","MULTIPLE","EXACT","BUILD","QUESTION","MATCH","LOOP"] },
+      { n:11, title:"Improving and Debugging", words:["BUG","ERROR","TEST","SYNTAX","DEBUG","PYTHON","LOGIC","STRATEGY","MISTAKE","PRINT","FIX","CAREFUL"] },
+      { n:12, title:"Assessment and Evaluation", words:["BINARY","PROGRAM","EVALUATE","CRITERIA","CHECKLIST","TEST","QUIZ","SUCCESS","SUBMIT","IMPROVE","FINAL","REVIEW"] }
+    ]
+  },
+  9: {
+    title: "Year 9 — Coding a Random Hexadecimal Quiz",
+    lessons: [
+      { n:1, title:"Binary and Binary Addition Retrieval", words:["BINARY","CARRY","PLACEVALUE","ADDITION","BYTE","COLUMN","DENARY","RETRIEVAL","CONVERT","DIGIT","SUM","RULE"] },
+      { n:2, title:"Introduction to Hexadecimal", words:["BASE","DIGIT","HEXADECIMAL","CONVERT","DENARY","BYTE","SYMBOL","SIXTEEN","NUMBER","SYSTEM","VALUE","COUNTING"] },
+      { n:3, title:"Binary to Hexadecimal", words:["NIBBLE","HEXADECIMAL","BYTE","BINARY","CONVERT","DIGIT","SPLIT","HALF","GROUP","TABLE","WORKED","EXAMPLE"] },
+      { n:4, title:"Hexadecimal to Binary", words:["NIBBLE","RECONSTRUCT","HEXADECIMAL","BINARY","CONVERT","DIGIT","COMBINE","JOIN","REVERSE","METHOD","WORKED","PAIR"] },
+      { n:5, title:"RGB Colours", words:["RGB","HEXADECIMAL","COLOUR","PIXEL","RED","GREEN","BLUE","CODE","SCREEN","MODEL","MIX","DISPLAY"] },
+      { n:6, title:"Python Retrieval", words:["VARIABLE","INPUT","OUTPUT","PYTHON","SELECTION","SUBROUTINE","STRING","RETRIEVAL","CODE","PRINT","ASSIGN","CHECK"] },
+      { n:7, title:"Creating Subroutines", words:["FUNCTION","PARAMETER","RETURN","SUBROUTINE","DEFINE","ARGUMENT","CALL","REUSE","BLOCK","NAME","VALUE","CODE"] },
+      { n:8, title:"Flowchart 1: Number to Hex Digit", words:["FLOWCHART","HEXADECIMAL","SUBROUTINE","DIGIT","CONVERT","SYMBOL","DESIGN","PLAN","PROCESS","DECISION","STEPS","DIAGRAM"] },
+      { n:9, title:"Flowchart 2: Hex Digit to Number", words:["SELECTION","SUBROUTINE","RETURN","FLOWCHART","DIGIT","CONVERT","DESIGN","PROCESS","CHECK","VALUE","NUMBER","LOGIC"] },
+      { n:10, title:"MOD and DIV Operators", words:["QUOTIENT","REMAINDER","OPERATOR","DIVIDE","INTEGER","MODULO","DIVISOR","WHOLE","RESULT","CALCULATE","NUMBER","SPLIT"] },
+      { n:11, title:"Flowchart 3: Number to Hex Value", words:["REUSE","SUBROUTINE","COMBINE","FLOWCHART","FUNCTION","HEXADECIMAL","DESIGN","VALUE","PROCESS","BUILD","CONNECT","CHAIN"] },
+      { n:12, title:"Building the Random Hexadecimal Quiz", words:["RANDOM","SUBROUTINE","SCORE","LOOP","QUIZ","GENERATE","HEXADECIMAL","QUESTION","REPEAT","BUILD","TEST","FINAL"] }
+    ]
+  }
+};
+
+const yearSelect = document.getElementById('yearSelect');
+const lessonSelect = document.getElementById('lessonSelect');
+const countSelect = document.getElementById('countSelect');
+const diffSelect = document.getElementById('diffSelect');
+const lessonTitleLine = document.getElementById('lessonTitleLine');
+const gridEl = document.getElementById('grid');
+const wordListEl = document.getElementById('wordList');
+const sheetTitle = document.getElementById('sheetTitle');
+const sheetSub = document.getElementById('sheetSub');
+const footStamp = document.getElementById('footStamp');
+const answerBtn = document.getElementById('answerBtn');
+
+let showingAnswers = false;
+let currentAnswerCells = []; // array of {r,c}
+
+function populateLessons(){
+  const y = yearSelect.value;
+  const lessons = CURRICULUM[y].lessons;
+  lessonSelect.innerHTML = lessons.map(l => `<option value="${l.n}">Lesson ${l.n} — ${l.title}</option>`).join('');
+}
+
+function getSelectedLesson(){
+  const y = yearSelect.value;
+  const n = parseInt(lessonSelect.value, 10);
+  const data = CURRICULUM[y];
+  const lesson = data.lessons.find(l => l.n === n);
+  return { yearTitle: data.title, year: y, lesson };
+}
+
+function updateLessonLine(){
+  const { lesson } = getSelectedLesson();
+  lessonTitleLine.innerHTML = lesson ? `Selected: <strong>Lesson ${lesson.n} — ${lesson.title}</strong> (${lesson.words.length} vocabulary words available)` : '';
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+const DIRS_HARD = [
+  {dr:0,dc:1}, {dr:0,dc:-1},
+  {dr:1,dc:0}, {dr:-1,dc:0},
+  {dr:1,dc:1}, {dr:-1,dc:-1},
+  {dr:1,dc:-1}, {dr:-1,dc:1}
+];
+const DIRS_EASY = [ {dr:0,dc:1}, {dr:1,dc:0} ];
+
+function buildPuzzle(words, size, hard){
+  const grid = Array.from({length:size}, () => Array(size).fill(null));
+  const placements = [];
+  const dirs = hard ? DIRS_HARD : DIRS_EASY;
+
+  const sorted = words.slice().sort((a,b)=>b.length-a.length);
+
+  for(const word of sorted){
+    let placed = false;
+    for(let attempt=0; attempt<400 && !placed; attempt++){
+      const dir = dirs[Math.floor(Math.random()*dirs.length)];
+      const row = Math.floor(Math.random()*size);
+      const col = Math.floor(Math.random()*size);
+      const endRow = row + dir.dr*(word.length-1);
+      const endCol = col + dir.dc*(word.length-1);
+      if(endRow < 0 || endRow >= size || endCol < 0 || endCol >= size) continue;
+
+      let fits = true;
+      for(let i=0;i<word.length;i++){
+        const r = row + dir.dr*i;
+        const c = col + dir.dc*i;
+        const existing = grid[r][c];
+        if(existing !== null && existing !== word[i]){ fits = false; break; }
+      }
+      if(!fits) continue;
+
+      const cells = [];
+      for(let i=0;i<word.length;i++){
+        const r = row + dir.dr*i;
+        const c = col + dir.dc*i;
+        grid[r][c] = word[i];
+        cells.push({r,c});
+      }
+      placements.push({word, cells});
+      placed = true;
+    }
+  }
+
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(let r=0;r<size;r++){
+    for(let c=0;c<size;c++){
+      if(grid[r][c] === null) grid[r][c] = letters[Math.floor(Math.random()*letters.length)];
+    }
+  }
+  return { grid, placements };
+}
+
+function render(){
+  const { yearTitle, lesson } = getSelectedLesson();
+  const count = parseInt(countSelect.value, 10);
+  const hard = diffSelect.value === 'hard';
+
+  const pool = lesson.words;
+  const chosen = shuffle(pool).slice(0, Math.min(count, pool.length));
+
+  const longest = Math.max(...chosen.map(w=>w.length));
+  const size = Math.max(13, longest + 2);
+
+  const { grid, placements } = buildPuzzle(chosen, size, hard);
+
+  // header
+  sheetTitle.textContent = `${yearTitle.split('—')[0].trim()} — Lesson ${lesson.n}`;
+  sheetSub.textContent = lesson.title;
+  footStamp.textContent = `${chosen.length} words • ${size}×${size} grid • ${hard ? 'all directions' : 'across & down'}`;
+
+  // grid render
+  gridEl.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  gridEl.innerHTML = '';
+  const cellSize = size > 14 ? 24 : 27;
+  currentAnswerCells = [];
+  placements.forEach(p => p.cells.forEach(cell => currentAnswerCells.push(cell)));
+
+  for(let r=0;r<size;r++){
+    for(let c=0;c<size;c++){
+      const div = document.createElement('div');
+      div.className = 'cell';
+      div.style.width = cellSize+'px';
+      div.style.height = cellSize+'px';
+      div.style.fontSize = (cellSize*0.55)+'px';
+      div.textContent = grid[r][c];
+      div.dataset.r = r; div.dataset.c = c;
+      gridEl.appendChild(div);
+    }
+  }
+
+  // word list render
+  wordListEl.innerHTML = chosen
+    .slice().sort()
+    .map(w => `<li><input type="checkbox"><span>${w}</span></li>`).join('');
+
+  showingAnswers = false;
+  answerBtn.textContent = '👁️ Show answers';
+  paintAnswers();
+}
+
+function paintAnswers(){
+  const cellsMap = new Map();
+  currentAnswerCells.forEach(({r,c}) => cellsMap.set(`${r}-${c}`, true));
+  gridEl.querySelectorAll('.cell').forEach(div => {
+    const key = `${div.dataset.r}-${div.dataset.c}`;
+    div.classList.toggle('answer', showingAnswers && cellsMap.has(key));
+  });
+}
+
+answerBtn.addEventListener('click', () => {
+  showingAnswers = !showingAnswers;
+  answerBtn.textContent = showingAnswers ? '🙈 Hide answers' : '👁️ Show answers';
+  paintAnswers();
+});
+
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+document.getElementById('generateBtn').addEventListener('click', render);
+yearSelect.addEventListener('change', () => { populateLessons(); updateLessonLine(); render(); });
+lessonSelect.addEventListener('change', () => { updateLessonLine(); render(); });
+countSelect.addEventListener('change', render);
+diffSelect.addEventListener('change', render);
+
+populateLessons();
+updateLessonLine();
+render();
+</script>
+</body>
+</html>
